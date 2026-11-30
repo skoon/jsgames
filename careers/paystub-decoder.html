@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b120d">
+<title>Paystub Decoder &middot; Career &amp; Money</title>
+<link rel="stylesheet" href="../common.css">
+<style>
+  :root {
+    --bg-top: #223226;
+    --bg-mid: #0b120d;
+    --bg-bottom: #040705;
+    --stage-bg: #0a100c;
+    --ink: #f6f1e3;
+    --muted: rgba(240, 235, 218, 0.52);
+    --faint: rgba(240, 235, 218, 0.22);
+    --line: rgba(255, 209, 122, 0.17);
+    --teal: #7fe3c4;
+    --teal-deep: #2ea886;
+    --mint: #9be8b7;
+    --amber: #ffc96b;
+    --amber-deep: #d99e38;
+    --red: #ff8d7a;
+    --paper: #f4edda;
+    --paper-2: #e9dfc6;
+    --paper-ink: #20251f;
+    --paper-muted: #6c6758;
+    --paper-line: rgba(72, 64, 44, 0.22);
+    --topbar-bg: linear-gradient(180deg, rgba(31, 43, 33, 0.97), rgba(7, 13, 9, 0.93));
+    --stage-offset: 52px;
+  }
+
+  #app {
+    background:
+      radial-gradient(80% 46% at 50% 0%, rgba(87, 105, 70, 0.2), transparent 76%),
+      linear-gradient(180deg, #111a13 0%, #0a100c 70%, #040806 100%);
+  }
+
+  .brand-mark {
+    width: 25px;
+    height: 25px;
+    border-color: rgba(255, 201, 107, 0.5);
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+  .brand b {
+    color: var(--ink);
+    font-size: clamp(9.5px, 2.1cqw, 12px);
+    line-height: 1.05;
+    letter-spacing: 0.12em;
+  }
+  .brand small {
+    margin-top: 2px;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.13em;
+  }
+  .hud { gap: clamp(7px, 1.8cqw, 13px); }
+  .stat span {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+  }
+  .stat strong {
+    margin-top: 1px;
+    font-size: clamp(11px, 2.3cqw, 14px);
+    line-height: 1;
+  }
+  .stat strong.flash { animation: stat-flash 320ms ease-out; }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 201, 107, 0.3);
+    border-radius: 50%;
+    background: rgba(255, 201, 107, 0.06);
+    color: var(--amber);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .icon-btn:hover { background: rgba(255, 201, 107, 0.13); border-color: rgba(255, 201, 107, 0.55); }
+
+  /* ---------- workbench ---------- */
+  .workbench {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(276px, 0.88fr);
+    gap: 10px;
+    padding: 8px;
+  }
+  .stub-column {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 2px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 201, 107, 0.25) transparent;
+  }
+  .stub-column::-webkit-scrollbar { width: 4px; }
+  .stub-column::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 201, 107, 0.24); }
+  .mission-column {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .mission-column::-webkit-scrollbar { width: 4px; }
+  .mission-column::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(127, 227, 196, 0.22); }
+
+  /* ---------- the paper paystub ---------- */
+  .stub {
+    position: relative;
+    overflow: hidden;
+    padding: 0 0 12px;
+    border-radius: 12px;
+    background:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.012) 0 1px, transparent 1px 4px),
+      linear-gradient(180deg, var(--paper), var(--paper-2));
+    color: var(--paper-ink);
+    box-shadow:
+      0 20px 44px -24px rgba(0, 0, 0, 0.92),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+    font-family: var(--font-mono);
+    font-size: clamp(10.5px, 1.5cqw, 12px);
+  }
+  .stub::after {
+    content: "SAMPLE";
+    position: absolute;
+    right: -30px;
+    top: 62px;
+    transform: rotate(-18deg);
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: rgba(30, 77, 53, 0.07);
+    pointer-events: none;
+  }
+  .stub button {
+    font: inherit;
+    color: inherit;
+  }
+  .stub button:focus-visible {
+    outline: 2px solid #1e4d35;
+    outline-offset: 1px;
+  }
+
+  .stub-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px 10px;
+    border-bottom: 1px dashed var(--paper-line);
+    background: linear-gradient(90deg, rgba(46, 96, 66, 0.13), transparent 72%);
+  }
+  .stub-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .stub-logo {
+    width: 31px;
+    height: 31px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #1e4d35;
+    color: #f7f0dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  }
+  .stub-brand strong {
+    display: block;
+    font-size: 1.02em;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stub-brand small {
+    display: block;
+    margin-top: 1px;
+    color: var(--paper-muted);
+    font-size: 0.86em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stub-tag {
+    flex: none;
+    text-align: right;
+    color: #1e4d35;
+    font-size: 0.82em;
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: 0.14em;
+  }
+  .stub-tag span {
+    display: block;
+    color: var(--paper-muted);
+    font-weight: 400;
+    letter-spacing: 0.07em;
+  }
+
+  .stub-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px 8px 7px;
+    border-bottom: 1px solid var(--paper-line);
+  }
+  .meta-field {
+    display: block;
+    min-width: 0;
+    padding: 5px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    text-align: left;
+    line-height: 1.32;
+    cursor: pointer;
+    transition: background 120ms ease, box-shadow 120ms ease;
+  }
+  .meta-field span {
+    display: block;
+    color: var(--paper-muted);
+    font-size: 0.8em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .meta-field b {
+    display: block;
+    font-size: 1em;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta-field:hover { background: rgba(30, 77, 53, 0.07); }
+
+  .stub-section { padding: 8px 8px 0; }
+  .stub-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 6px 4px;
+    border-bottom: 1px solid var(--paper-line);
+  }
+  .stub-section-head h3 {
+    margin: 0;
+    color: #1e4d35;
+    font-size: 0.88em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .stub-section-head span {
+    color: var(--paper-muted);
+    font-size: 0.76em;
+    letter-spacing: 0.07em;
+  }
+  .stub-table { display: flex; flex-direction: column; }
+
+  .stub-row {
+    display: grid;
+    grid-template-columns: minmax(70px, 1fr) 38px 48px 56px 56px;
+    align-items: center;
+    gap: 1px;
+    min-height: 25px;
+    padding: 1px 0;
+    border-bottom: 1px solid rgba(72, 64, 44, 0.09);
+  }
+  .stub-row.head {
+    min-height: 20px;
+    border-bottom: 1px solid var(--paper-line);
+    color: var(--paper-muted);
+    font-size: 0.76em;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .stub-row .desc {
+    min-width: 0;
+    padding-left: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stub-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .stub-row .num.muted { color: var(--paper-muted); }
+  .stub-row.total { border-top: 1px solid var(--paper-line); border-bottom: 0; }
+  .stub-row.total .desc { grid-column: 1 / 4; color: #1e4d35; }
+  .stub-row.total .cell { font-weight: 800; }
+
+  .cell {
+    min-width: 0;
+    min-height: 23px;
+    padding: 3px 3px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background 110ms ease, box-shadow 110ms ease;
+  }
+  .cell:hover { background: rgba(30, 77, 53, 0.09); }
+
+  .ded-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 58px 58px;
+    align-items: center;
+    gap: 1px;
+    min-height: 24px;
+    padding: 1px 0;
+    border-bottom: 1px solid rgba(72, 64, 44, 0.09);
+  }
+  .ded-row.head {
+    min-height: 20px;
+    border-bottom: 1px solid var(--paper-line);
+    color: var(--paper-muted);
+    font-size: 0.76em;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .ded-row .desc {
+    min-width: 0;
+    padding-left: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ded-row.total { border-top: 1px solid var(--paper-line); border-bottom: 0; }
+  .ded-row.total .desc { color: #1e4d35; font-weight: 800; }
+  .ded-row.total .cell { font-weight: 800; }
+
+  .net-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 8px 0;
+    padding: 8px 9px;
+    border: 1px solid rgba(30, 77, 53, 0.38);
+    border-radius: 8px;
+    background: rgba(30, 77, 53, 0.08);
+  }
+  .net-label strong {
+    display: block;
+    color: #1e4d35;
+    font-size: 0.98em;
+    letter-spacing: 0.13em;
+  }
+  .net-label small {
+    display: block;
+    margin-top: 1px;
+    color: var(--paper-muted);
+    font-size: 0.78em;
+    letter-spacing: 0.02em;
+  }
+  .net-amount {
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.28);
+    text-align: right;
+    cursor: pointer;
+    transition: background 110ms ease, box-shadow 110ms ease;
+  }
+  .net-amount span {
+    display: block;
+    color: var(--paper-muted);
+    font-size: 0.7em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .net-amount b {
+    display: block;
+    font-size: 1.22em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .net-amount:hover { background: rgba(255, 255, 255, 0.5); }
+
+  .stub-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 14px 0;
+    padding-top: 7px;
+    border-top: 1px dashed var(--paper-line);
+    color: var(--paper-muted);
+    font-size: 0.72em;
+    letter-spacing: 0.04em;
+  }
+  .barcode {
+    width: 74px;
+    height: 14px;
+    opacity: 0.45;
+    background: repeating-linear-gradient(90deg, #20251f 0 2px, transparent 2px 4px, #20251f 4px 5px, transparent 5px 8px);
+  }
+
+  /* ---------- answer feedback on the paper ---------- */
+  .stub [data-field] { position: relative; }
+  .stub [data-field].is-answer {
+    background: rgba(58, 143, 98, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(38, 107, 74, 0.55);
+    border-radius: 4px;
+    animation: answer-pulse 720ms ease-out 2;
+  }
+  .stub [data-field].is-hint {
+    box-shadow: inset 0 0 0 1px rgba(217, 158, 56, 0.8);
+    border-radius: 4px;
+    animation: hint-pulse 900ms ease-in-out infinite;
+  }
+  .stub [data-field].is-wrong {
+    background: rgba(190, 70, 50, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(180, 60, 40, 0.42);
+    border-radius: 4px;
+    animation: wrong-shake 320ms ease-out;
+  }
+  .stub.exploring [data-field] { cursor: pointer; }
+  .stub.exploring [data-field]:hover {
+    background: rgba(30, 77, 53, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(30, 77, 53, 0.28);
+    border-radius: 4px;
+  }
+
+  @keyframes answer-pulse {
+    0% { background: rgba(58, 143, 98, 0.34); }
+    100% { background: rgba(58, 143, 98, 0.18); }
+  }
+  @keyframes hint-pulse {
+    0%, 100% { background: rgba(255, 201, 107, 0.08); }
+    50% { background: rgba(255, 201, 107, 0.24); }
+  }
+  @keyframes wrong-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  /* ---------- mission panel ---------- */
+  .mission-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background:
+      radial-gradient(110% 80% at 100% 0%, rgba(255, 201, 107, 0.07), transparent 62%),
+      linear-gradient(180deg, rgba(29, 41, 31, 0.98), rgba(8, 14, 10, 0.98));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.045),
+      0 18px 38px -30px rgba(0, 0, 0, 0.9);
+  }
+  .mission-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mission-top .eyebrow { margin: 0; }
+  .mission-type {
+    flex: none;
+    padding: 2px 7px;
+    border: 1px solid rgba(255, 201, 107, 0.28);
+    border-radius: 999px;
+    background: rgba(255, 201, 107, 0.06);
+    color: var(--amber);
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .progress {
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.075);
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--teal-deep), var(--teal), var(--amber));
+    transition: width 280ms ease;
+  }
+  .mission-question {
+    margin: 1px 0 0;
+    color: var(--ink);
+    font-size: clamp(15px, 2.15cqw, 18px);
+    font-weight: 650;
+    line-height: 1.38;
+    letter-spacing: 0.005em;
+  }
+  .mission-question b,
+  .mission-question em {
+    color: var(--amber);
+    font-style: normal;
+  }
+  .mission-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+  }
+  .mission-hint b { color: rgba(246, 241, 227, 0.78); }
+
+  .choices {
+    display: grid;
+    gap: 6px;
+    margin-top: 1px;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease, transform 80ms ease;
+  }
+  .choice:hover:not(:disabled) {
+    border-color: rgba(127, 227, 196, 0.45);
+    background: rgba(127, 227, 196, 0.06);
+  }
+  .choice:active:not(:disabled) { transform: translateY(1px); }
+  .choice .key {
+    width: 19px;
+    height: 19px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+  .choice .choice-text { flex: 1; min-width: 0; }
+  .choice:disabled { cursor: default; }
+  .choice.correct {
+    border-color: rgba(155, 232, 183, 0.58);
+    background: rgba(155, 232, 183, 0.11);
+  }
+  .choice.correct .key {
+    border-color: rgba(155, 232, 183, 0.6);
+    color: var(--mint);
+  }
+  .choice.wrong {
+    border-color: rgba(255, 141, 122, 0.42);
+    background: rgba(255, 141, 122, 0.07);
+    opacity: 0.7;
+  }
+  .choice.wrong .key {
+    border-color: rgba(255, 141, 122, 0.5);
+    color: var(--red);
+  }
+
+  .feedback {
+    padding: 8px 9px;
+    border-left: 2px solid var(--mint);
+    border-radius: 0 6px 6px 0;
+    background: rgba(155, 232, 183, 0.06);
+    color: rgba(246, 241, 227, 0.88);
+    font-size: var(--text-sm);
+    line-height: 1.48;
+  }
+  .feedback.bad {
+    border-color: var(--red);
+    background: rgba(255, 141, 122, 0.06);
+  }
+  .feedback b { color: var(--mint); }
+  .feedback.bad b { color: var(--red); }
+  .feedback .points {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(155, 232, 183, 0.13);
+    color: var(--mint);
+    font-size: 0.82em;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    vertical-align: 1px;
+  }
+  .mission-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 40px;
+    margin-top: 1px;
+  }
+  .mission-actions .btn { margin-top: 0; }
+  .score-pop {
+    margin-right: auto;
+    color: var(--amber);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+  .score-pop.show { opacity: 1; transform: translateY(0); }
+
+  .explore-desc {
+    margin: 0;
+    color: rgba(246, 241, 227, 0.82);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .explore-value {
+    padding: 7px 9px;
+    border: 1px solid rgba(255, 201, 107, 0.2);
+    border-radius: 7px;
+    background: rgba(255, 201, 107, 0.05);
+    color: var(--amber);
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .explore-card .btn { margin-top: 2px; }
+
+  /* ---------- overlays ---------- */
+  .start-panel { max-width: 430px; }
+  .start-panel .lead { max-width: 38ch; }
+  .flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 12px 0 4px;
+    padding: 9px 8px;
+    border: 1px solid rgba(255, 201, 107, 0.18);
+    border-radius: 9px;
+    background: rgba(255, 201, 107, 0.04);
+  }
+  .flow div {
+    min-width: 0;
+    text-align: center;
+  }
+  .flow span {
+    display: block;
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .flow b {
+    display: block;
+    margin-top: 1px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 2.2cqw, 14px);
+    font-variant-numeric: tabular-nums;
+  }
+  .flow .net b { color: var(--mint); }
+  .flow .op { color: var(--amber); font-weight: 800; }
+  .start-panel .rules { margin: 9px 0 0; }
+  .start-panel .btn { margin-top: 13px; }
+  .start-panel .btn-secondary { margin-left: 5px; }
+
+  .end-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 12px;
+  }
+  .end-actions .btn { margin-top: 0; }
+  .breakdown div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .breakdown div:last-child { border-bottom: 0; }
+  .breakdown span { color: var(--muted); }
+  .breakdown b {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .glossary-panel { max-width: 470px; text-align: left; }
+  .glossary-panel .title { text-align: center; }
+  .glossary {
+    display: grid;
+    gap: 7px;
+    margin: 10px 0 4px;
+  }
+  .glossary div {
+    padding: 7px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .glossary dt {
+    color: var(--amber);
+    font-size: var(--text-sm);
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+  .glossary dd {
+    margin: 2px 0 0;
+    color: rgba(246, 241, 227, 0.78);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+  }
+  .glossary-panel .btn { margin-top: 10px; }
+  .sr-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    .workbench {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px;
+    }
+    .mission-column { display: contents; }
+    .stub-column { order: 2; overflow: visible; padding: 0 0 10px; }
+    #missionPanel, #explorePanel {
+      order: 1;
+      position: sticky;
+      top: 4px;
+      z-index: 6;
+      background:
+        radial-gradient(110% 80% at 100% 0%, rgba(255, 201, 107, 0.09), transparent 62%),
+        linear-gradient(180deg, rgba(29, 41, 31, 0.995), rgba(8, 14, 10, 0.995));
+      box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.95);
+    }
+    .mission-card { padding: 10px; gap: 7px; }
+    .mission-question { font-size: 15px; }
+    .choice { min-height: 36px; padding: 6px 8px; }
+    .stub-row { grid-template-columns: minmax(56px, 1fr) 34px 42px 46px 56px; column-gap: 3px; min-height: 30px; }
+    .stub-row.head { min-height: 20px; }
+    .ded-row { grid-template-columns: minmax(0, 1fr) 54px 56px; column-gap: 3px; min-height: 30px; }
+    .ded-row.head { min-height: 20px; }
+    .cell { min-height: 28px; }
+    .stub { font-size: 11px; }
+    .stub-meta { padding: 2px 5px 6px; }
+    .meta-field { padding: 4px 5px; }
+    .stub-foot { margin-left: 10px; margin-right: 10px; }
+  }
+
+  @media (max-width: 420px) {
+    .hud { gap: 6px; }
+    .stat span { font-size: 9.5px; }
+    .brand b { font-size: 9.5px; }
+    .brand small { display: none; }
+    .icon-btn { width: 25px; height: 25px; }
+    .flow { gap: 4px; padding: 7px 5px; }
+    .stub-row { grid-template-columns: minmax(52px, 1fr) 33px 41px 45px 55px; column-gap: 2px; }
+    .ded-row { grid-template-columns: minmax(0, 1fr) 52px 55px; column-gap: 2px; }
+    .net-box { gap: 4px; padding: 7px; }
+    .net-amount b { font-size: 1.08em; }
+    .stub-tag { font-size: 0.72em; }
+  }
+
+  /* Let the fluid stage grow with its content on phones. Size containment
+     would otherwise clip the overlay to the stage's min-height. */
+  @media (max-width: 639px) {
+    body:has(#stage.stage-fluid) { height: auto; }
+    #stage.stage-fluid {
+      flex-shrink: 0;
+      container-type: inline-size;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="stage" class="stage-fluid">
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">PD</span>
+        <span>
+          <b>Paystub Decoder</b>
+          <small>Career &amp; Money</small>
+        </span>
+      </div>
+      <div class="hud">
+        <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+        <div class="stat"><span>Streak</span><strong id="streak">0</strong></div>
+        <div class="stat"><span>Mission</span><strong id="missionCount">1/12</strong></div>
+        <button class="icon-btn" id="glossaryBtn" type="button" aria-label="Open the paystub glossary" title="Paystub glossary">?</button>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <section class="stub-column" aria-label="Sample paystub for Jordan Alvarez">
+        <article class="stub" id="stub">
+          <header class="stub-head">
+            <div class="stub-brand">
+              <span class="stub-logo" aria-hidden="true">NG</span>
+              <div>
+                <strong>NORTHSIDE GROCERY</strong>
+                <small>88 Market Street &middot; Riverton, IL</small>
+              </div>
+            </div>
+            <div class="stub-tag">EARNINGS<br>STATEMENT<span>Sample &middot; not a real check</span></div>
+          </header>
+
+          <div class="stub-meta">
+            <button class="meta-field" type="button" data-field="employee" aria-label="Employee, Jordan Alvarez">
+              <span>Employee</span><b>Jordan Alvarez</b>
+            </button>
+            <button class="meta-field" type="button" data-field="employee-id" aria-label="Employee ID, N G 4 4 7 1">
+              <span>Employee ID</span><b>NG-4471</b>
+            </button>
+            <button class="meta-field" type="button" data-field="pay-period" aria-label="Pay period, October 6 through October 19, 2025">
+              <span>Pay period</span><b>Oct 6 &ndash; Oct 19, 2025</b>
+            </button>
+            <button class="meta-field" type="button" data-field="pay-date" aria-label="Pay date, October 24, 2025">
+              <span>Pay date</span><b>Oct 24, 2025</b>
+            </button>
+          </div>
+
+          <section class="stub-section" aria-labelledby="earnHead">
+            <div class="stub-section-head">
+              <h3 id="earnHead">Hours &amp; earnings</h3>
+              <span>Current &middot; Year to date</span>
+            </div>
+            <div class="stub-table">
+              <div class="stub-row head" aria-hidden="true">
+                <span class="desc">Earnings</span>
+                <span class="num">Hours</span>
+                <span class="num">Rate</span>
+                <span class="num">Current</span>
+                <span class="num">YTD</span>
+              </div>
+              <div class="stub-row">
+                <span class="desc">Regular</span>
+                <button class="cell" type="button" data-field="regular-hours" aria-label="Regular hours, 24">24.00</button>
+                <button class="cell" type="button" data-field="regular-rate" aria-label="Regular hourly rate, 16 dollars 50 cents">16.50</button>
+                <button class="cell" type="button" data-field="regular-current" aria-label="Regular pay this check, 396 dollars">396.00</button>
+                <button class="cell" type="button" data-field="regular-ytd" aria-label="Regular pay year to date, 7,920 dollars">7,920.00</button>
+              </div>
+              <div class="stub-row">
+                <span class="desc">Overtime</span>
+                <button class="cell" type="button" data-field="overtime-hours" aria-label="Overtime hours, 2">2.00</button>
+                <button class="cell" type="button" data-field="overtime-rate" aria-label="Overtime hourly rate, 24 dollars 75 cents">24.75</button>
+                <button class="cell" type="button" data-field="overtime-current" aria-label="Overtime pay this check, 49 dollars 50 cents">49.50</button>
+                <button class="cell" type="button" data-field="overtime-ytd" aria-label="Overtime pay year to date, 990 dollars">990.00</button>
+              </div>
+              <div class="stub-row total">
+                <span class="desc">Gross pay</span>
+                <button class="cell" type="button" data-field="gross-current" aria-label="Gross pay this check, 445 dollars 50 cents">445.50</button>
+                <button class="cell" type="button" data-field="gross-ytd" aria-label="Gross pay year to date, 8,910 dollars">8,910.00</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="stub-section" aria-labelledby="dedHead">
+            <div class="stub-section-head">
+              <h3 id="dedHead">Deductions</h3>
+              <span>Money removed before take-home</span>
+            </div>
+            <div class="stub-table">
+              <div class="ded-row head" aria-hidden="true">
+                <span class="desc">Description</span>
+                <span class="cell" style="cursor:default">Current</span>
+                <span class="cell" style="cursor:default">YTD</span>
+              </div>
+              <div class="ded-row">
+                <span class="desc">Federal income tax</span>
+                <button class="cell" type="button" data-field="federal" aria-label="Federal income tax this check, 38 dollars 12 cents">38.12</button>
+                <button class="cell" type="button" data-field="federal-ytd" aria-label="Federal income tax year to date, 762 dollars 40 cents">762.40</button>
+              </div>
+              <div class="ded-row">
+                <span class="desc">State income tax</span>
+                <button class="cell" type="button" data-field="state" aria-label="State income tax this check, 14 dollars 26 cents">14.26</button>
+                <button class="cell" type="button" data-field="state-ytd" aria-label="State income tax year to date, 285 dollars 20 cents">285.20</button>
+              </div>
+              <div class="ded-row">
+                <span class="desc">Social Security</span>
+                <button class="cell" type="button" data-field="social-security" aria-label="Social Security tax this check, 27 dollars 62 cents">27.62</button>
+                <button class="cell" type="button" data-field="social-security-ytd" aria-label="Social Security tax year to date, 552 dollars 42 cents">552.42</button>
+              </div>
+              <div class="ded-row">
+                <span class="desc">Medicare</span>
+                <button class="cell" type="button" data-field="medicare" aria-label="Medicare tax this check, 6 dollars 46 cents">6.46</button>
+                <button class="cell" type="button" data-field="medicare-ytd" aria-label="Medicare tax year to date, 129 dollars 18 cents">129.18</button>
+              </div>
+              <div class="ded-row">
+                <span class="desc">Dental insurance</span>
+                <button class="cell" type="button" data-field="dental" aria-label="Dental insurance this check, 8 dollars">8.00</button>
+                <button class="cell" type="button" data-field="dental-ytd" aria-label="Dental insurance year to date, 160 dollars">160.00</button>
+              </div>
+              <div class="ded-row">
+                <span class="desc">401(k) retirement</span>
+                <button class="cell" type="button" data-field="retirement" aria-label="401 k retirement contribution this check, 20 dollars">20.00</button>
+                <button class="cell" type="button" data-field="retirement-ytd" aria-label="401 k retirement contribution year to date, 400 dollars">400.00</button>
+              </div>
+              <div class="ded-row total">
+                <span class="desc">Total deductions</span>
+                <button class="cell" type="button" data-field="total-deductions" aria-label="Total deductions this check, 114 dollars 46 cents">114.46</button>
+                <button class="cell" type="button" data-field="total-deductions-ytd" aria-label="Total deductions year to date, 2,289 dollars 20 cents">2,289.20</button>
+              </div>
+            </div>
+          </section>
+
+          <div class="net-box">
+            <div class="net-label">
+              <strong>NET PAY</strong>
+              <small>Take-home &middot; gross minus deductions</small>
+            </div>
+            <button class="net-amount" type="button" data-field="net-current" aria-label="Net pay this check, 331 dollars 4 cents">
+              <span>Current</span><b>$331.04</b>
+            </button>
+            <button class="net-amount" type="button" data-field="net-ytd" aria-label="Net pay year to date, 6,620 dollars 80 cents">
+              <span>YTD</span><b>$6,620.80</b>
+            </button>
+          </div>
+
+          <footer class="stub-foot">
+            <span>Keep this statement for your records.</span>
+            <span class="barcode" aria-hidden="true"></span>
+          </footer>
+        </article>
+      </section>
+
+      <section class="mission-column" aria-label="Mission panel">
+        <div class="mission-card" id="missionPanel">
+          <div class="mission-top">
+            <p class="eyebrow" id="missionEyebrow">Mission 01 of 12</p>
+            <span class="mission-type" id="missionType">Find it</span>
+          </div>
+          <div class="progress" aria-hidden="true"><span id="progressFill"></span></div>
+          <h2 class="mission-question" id="missionQuestion" tabindex="-1">Tap <b>gross pay</b> &mdash; the money Jordan earned before anything was taken out.</h2>
+          <div class="choices" id="choices" hidden></div>
+          <p class="mission-hint" id="missionHint">Look for the bold total under Hours &amp; earnings.</p>
+          <div class="feedback" id="feedback" tabindex="-1" aria-live="polite" hidden></div>
+          <div class="mission-actions">
+            <span class="score-pop" id="scorePop" aria-hidden="true"></span>
+            <button class="btn" id="nextBtn" type="button" hidden>Next mission</button>
+          </div>
+        </div>
+
+        <div class="mission-card explore-card" id="explorePanel" hidden>
+          <div class="mission-top">
+            <p class="eyebrow">Free explore</p>
+            <span class="mission-type">Field guide</span>
+          </div>
+          <h2 class="mission-question" id="exploreTitle" tabindex="-1">Tap any line on the stub</h2>
+          <p class="explore-desc" id="exploreDesc">Every line has a job. Tap a field to see what it means and why it matters.</p>
+          <div class="explore-value" id="exploreValue" hidden></div>
+          <button class="btn" id="explorePlayAgain" type="button">Play again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="overlay" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="panel panel-card start-panel">
+      <p class="eyebrow">Career &amp; Money &middot; Payroll skills</p>
+      <h1 class="title" id="startTitle">Paystub <span class="accent">Decoder</span></h1>
+      <p class="lead">Every paycheck tells a story. Learn to read Jordan&rsquo;s line by line &mdash; and find out where the money goes.</p>
+      <div class="flow" aria-hidden="true">
+        <div><span>Gross</span><b>$445.50</b></div>
+        <span class="op">&minus;</span>
+        <div><span>Deductions</span><b>$114.46</b></div>
+        <span class="op">=</span>
+        <div class="net"><span>Net</span><b>$331.04</b></div>
+      </div>
+      <div class="rules">
+        <p class="rule">Tap the right line on the paystub, or choose an answer.</p>
+        <p class="rule">First-try answers earn 100 points. Hints are free.</p>
+        <p class="rule">12 missions cover gross pay, taxes, deductions, YTD, and take-home pay.</p>
+      </div>
+      <p class="best" id="startBest">Best score: 0</p>
+      <button class="btn" id="startBtn" type="button">Start decoding</button>
+      <button class="btn btn-secondary" id="startGlossaryBtn" type="button">Glossary</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="glossaryOverlay" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle" hidden>
+    <div class="panel panel-card glossary-panel">
+      <p class="eyebrow">Field guide</p>
+      <h2 class="title" id="glossaryTitle">Paystub <span class="accent">glossary</span></h2>
+      <dl class="glossary">
+        <div><dt>Gross pay</dt><dd>All wages earned in the pay period, before taxes or deductions.</dd></div>
+        <div><dt>Net pay</dt><dd>Take-home pay: gross pay minus every deduction. This is the number to budget with.</dd></div>
+        <div><dt>Deduction</dt><dd>Money removed from gross pay, such as income tax, FICA, insurance, or a retirement contribution.</dd></div>
+        <div><dt>Withholding</dt><dd>Taxes your employer sends to the government on your behalf. Your W-4 helps set the amount.</dd></div>
+        <div><dt>FICA</dt><dd>Social Security and Medicare taxes. Most workers pay 6.2% and 1.45% of gross pay.</dd></div>
+        <div><dt>YTD</dt><dd>Year to date: the running total from January 1 through this paycheck.</dd></div>
+        <div><dt>Pay period</dt><dd>The dates of work this check covers. It is not the same as the pay date.</dd></div>
+        <div><dt>Pay date</dt><dd>The day the money is scheduled to reach the employee&rsquo;s bank account.</dd></div>
+      </dl>
+      <button class="btn" id="closeGlossary" type="button">Back to the game</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden>
+    <div class="panel panel-card start-panel">
+      <p class="eyebrow">Shift complete</p>
+      <h1 class="title" id="endTitle">Paystub <span class="accent">decoded</span></h1>
+      <p class="rank" id="endRank">Stub Scholar</p>
+      <div class="final-score">
+        <span>Final score</span>
+        <strong id="endScore">0</strong>
+      </div>
+      <div class="breakdown">
+        <div><span>First-try answers</span><b id="endFirst">0 / 12</b></div>
+        <div><span>Best streak</span><b id="endStreak">0</b></div>
+        <div><span>This check</span><b>$445.50 &rarr; $331.04</b></div>
+        <div><span>Deductions</span><b>$114.46 &middot; about 26%</b></div>
+      </div>
+      <p class="notice good" id="endNote">Gross pay is what you earn. Net pay is what you can spend.</p>
+      <div class="end-actions">
+        <button class="btn" id="playAgain" type="button">Play again</button>
+        <button class="btn btn-secondary" id="exploreBtn" type="button">Explore the stub</button>
+        <button class="btn btn-secondary" id="endGlossaryBtn" type="button">Glossary</button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="hint">Tap the stub or choose an answer &middot; 12 missions</p>
+
+<script>
+(function () {
+  "use strict";
+
+  const MISSIONS = [
+    {
+      type: "tap",
+      field: "gross-current",
+      prompt: "Tap <b>gross pay</b> &mdash; the money Jordan earned before anything was taken out.",
+      hint: "Look for the bold total under Hours &amp; earnings.",
+      explain: "Gross pay is all wages for the pay period. Jordan earned $445.50 before taxes and other deductions. It is not the amount that lands in the bank."
+    },
+    {
+      type: "tap",
+      field: "net-current",
+      prompt: "Now find <b>net pay</b> &mdash; what actually lands in Jordan&rsquo;s bank account.",
+      hint: "Find the green NET PAY box at the bottom of the stub.",
+      explain: "Net pay is take-home pay: $445.50 gross minus $114.46 in deductions equals $331.04. This is the number to use for budgeting."
+    },
+    {
+      type: "choice",
+      prompt: "How many <b>regular hours</b> did Jordan work this period?",
+      options: ["24.00 hours", "2.00 hours", "26.00 hours"],
+      answer: 0,
+      highlight: "regular-hours",
+      hint: "The hours column sits next to the earnings description.",
+      explain: "Jordan worked 24 regular hours plus 2 overtime hours &mdash; 26 hours total. Gross pay includes both kinds of hours."
+    },
+    {
+      type: "tap",
+      field: "federal",
+      prompt: "Tap the <b>federal income tax</b> line.",
+      hint: "It is one of the tax lines in the Deductions section.",
+      explain: "Federal income tax is withheld from each check and sent to the IRS. The amount depends on the employee&rsquo;s W-4 and pay."
+    },
+    {
+      type: "choice",
+      prompt: "Add up the deductions. What is the <b>total deductions</b> for this check?",
+      options: ["$114.46", "$86.46", "$445.50"],
+      answer: 0,
+      highlight: "total-deductions",
+      hint: "Taxes alone are $86.46. Do not forget dental and the 401(k).",
+      explain: "Taxes total $86.46. Add dental ($8.00) and the 401(k) ($20.00), and total deductions are $114.46."
+    },
+    {
+      type: "choice",
+      prompt: "What is Jordan&rsquo;s regular <b>hourly rate</b>?",
+      options: ["$16.50", "$24.75", "$33.00"],
+      answer: 0,
+      highlight: "regular-rate",
+      hint: "$396.00 in regular pay divided by 24 regular hours.",
+      explain: "$396.00 divided by 24 regular hours equals $16.50 per hour. Overtime is 1.5 times that rate: $24.75."
+    },
+    {
+      type: "tap",
+      field: "gross-ytd",
+      prompt: "Tap <b>YTD gross pay</b> &mdash; everything Jordan has earned so far this year.",
+      hint: "YTD means year to date. Check the far-right column of the Gross pay row.",
+      explain: "YTD stands for year to date. The YTD column adds up every check so far this year. Jordan&rsquo;s gross pay YTD is $8,910.00."
+    },
+    {
+      type: "choice",
+      prompt: "Net pay is $331.04 and gross pay is $445.50. About what <b>percent</b> did Jordan take home?",
+      options: ["About 74%", "About 26%", "About 100%"],
+      answer: 0,
+      highlight: "net-current",
+      hint: "Divide net pay by gross pay: $331.04 &divide; $445.50.",
+      explain: "$331.04 divided by $445.50 is about 0.743, so Jordan took home about 74%. The other 26% went to taxes and deductions."
+    },
+    {
+      type: "tap",
+      field: "pay-date",
+      prompt: "Tap the <b>pay date</b> &mdash; the day the money is scheduled to arrive.",
+      hint: "Look at the top of the stub, next to the pay period.",
+      explain: "The pay date is when the money is scheduled to reach the bank. The pay period is the window of work the check covers &mdash; here, October 6 through 19."
+    },
+    {
+      type: "choice",
+      prompt: "Which deduction is building Jordan&rsquo;s <b>retirement savings</b>?",
+      options: ["Dental insurance", "401(k) retirement", "Medicare"],
+      answer: 1,
+      highlight: "retirement",
+      hint: "Look for the line with a number and the word retirement.",
+      explain: "A 401(k) is a retirement account. That $20 is still Jordan&rsquo;s money &mdash; it is being saved for later. Dental is insurance, and Medicare is a federal health tax."
+    },
+    {
+      type: "tap",
+      field: "social-security",
+      prompt: "Tap <b>Social Security</b> &mdash; one of the two FICA payroll taxes.",
+      hint: "Social Security is listed with the other payroll taxes.",
+      explain: "Social Security is one of the two FICA payroll taxes, along with Medicare. It is 6.2% of gross pay for most workers and funds federal retirement and disability benefits."
+    },
+    {
+      type: "choice",
+      prompt: "One last check: which number is <b>YTD net pay</b>?",
+      options: ["$6,620.80", "$8,910.00", "$2,289.20"],
+      answer: 0,
+      highlight: "net-ytd",
+      hint: "YTD net pay is take-home pay so far this year, not gross pay or deductions.",
+      explain: "YTD net pay is take-home pay so far this year: $8,910.00 gross minus $2,289.20 in deductions equals $6,620.80."
+    }
+  ];
+
+  const FIELD_INFO = {
+    "employee": {
+      label: "Employee",
+      desc: "The person who earned this paycheck. The name should match the employee on file."
+    },
+    "employee-id": {
+      label: "Employee ID",
+      desc: "The employer's internal number for Jordan. It helps payroll match the check to the right person."
+    },
+    "pay-period": {
+      label: "Pay period",
+      desc: "The dates of work this check covers. Here, Jordan was paid for October 6 through October 19."
+    },
+    "pay-date": {
+      label: "Pay date",
+      desc: "The day the money is scheduled to arrive in the bank. It comes after the pay period ends."
+    },
+    "regular-hours": {
+      label: "Regular hours",
+      desc: "Hours paid at the normal hourly rate. Jordan worked 24 regular hours this period."
+    },
+    "regular-rate": {
+      label: "Regular rate",
+      desc: "Jordan's normal hourly wage: $16.50 per hour."
+    },
+    "regular-current": {
+      label: "Regular pay",
+      desc: "Pay for regular hours this check: 24 hours times $16.50 equals $396.00."
+    },
+    "regular-ytd": {
+      label: "Regular pay, YTD",
+      desc: "All regular pay earned from January 1 through this check: $7,920.00."
+    },
+    "overtime-hours": {
+      label: "Overtime hours",
+      desc: "Hours worked beyond the normal schedule. Overtime is often paid at 1.5 times the regular rate."
+    },
+    "overtime-rate": {
+      label: "Overtime rate",
+      desc: "The overtime hourly rate: $16.50 times 1.5 equals $24.75."
+    },
+    "overtime-current": {
+      label: "Overtime pay",
+      desc: "Pay for overtime this check: 2 hours times $24.75 equals $49.50."
+    },
+    "overtime-ytd": {
+      label: "Overtime pay, YTD",
+      desc: "All overtime pay earned so far this year: $990.00."
+    },
+    "gross-current": {
+      label: "Gross pay",
+      desc: "All wages earned this period before taxes and deductions: $396.00 regular plus $49.50 overtime equals $445.50."
+    },
+    "gross-ytd": {
+      label: "Gross pay, YTD",
+      desc: "Everything earned before deductions from January 1 through this check: $8,910.00."
+    },
+    "federal": {
+      label: "Federal income tax",
+      desc: "Money withheld from the check and sent to the IRS. The W-4 form helps set the amount."
+    },
+    "federal-ytd": {
+      label: "Federal income tax, YTD",
+      desc: "Federal income tax withheld so far this year: $762.40."
+    },
+    "state": {
+      label: "State income tax",
+      desc: "Money withheld for the state income tax. Not every state has one."
+    },
+    "state-ytd": {
+      label: "State income tax, YTD",
+      desc: "State income tax withheld so far this year: $285.20."
+    },
+    "social-security": {
+      label: "Social Security",
+      desc: "A FICA payroll tax that funds federal retirement and disability benefits. Most workers pay 6.2% of gross pay."
+    },
+    "social-security-ytd": {
+      label: "Social Security, YTD",
+      desc: "Social Security tax withheld so far this year: $552.42."
+    },
+    "medicare": {
+      label: "Medicare",
+      desc: "A FICA payroll tax that funds federal health insurance for people 65 and older. Most workers pay 1.45% of gross pay."
+    },
+    "medicare-ytd": {
+      label: "Medicare, YTD",
+      desc: "Medicare tax withheld so far this year: $129.18."
+    },
+    "dental": {
+      label: "Dental insurance",
+      desc: "Jordan's share of the dental insurance premium. It is a benefit deduction, not a tax."
+    },
+    "dental-ytd": {
+      label: "Dental insurance, YTD",
+      desc: "Dental premium paid so far this year: $160.00."
+    },
+    "retirement": {
+      label: "401(k) retirement",
+      desc: "A contribution to a retirement account. The money is still Jordan's; it is being saved and invested for later."
+    },
+    "retirement-ytd": {
+      label: "401(k) retirement, YTD",
+      desc: "Retirement contributions so far this year: $400.00."
+    },
+    "total-deductions": {
+      label: "Total deductions",
+      desc: "Every tax and benefit deduction added together: $38.12 + $14.26 + $27.62 + $6.46 + $8.00 + $20.00 = $114.46."
+    },
+    "total-deductions-ytd": {
+      label: "Total deductions, YTD",
+      desc: "All deductions so far this year: $2,289.20."
+    },
+    "net-current": {
+      label: "Net pay",
+      desc: "Take-home pay: gross pay minus total deductions. $445.50 minus $114.46 equals $331.04."
+    },
+    "net-ytd": {
+      label: "Net pay, YTD",
+      desc: "Take-home pay so far this year: $8,910.00 gross minus $2,289.20 deductions equals $6,620.80."
+    }
+  };
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  const stub = $("stub");
+  const scoreEl = $("score");
+  const streakEl = $("streak");
+  const missionCountEl = $("missionCount");
+  const startOverlay = $("startOverlay");
+  const startBest = $("startBest");
+  const startBtn = $("startBtn");
+  const startGlossaryBtn = $("startGlossaryBtn");
+  const glossaryBtn = $("glossaryBtn");
+  const glossaryOverlay = $("glossaryOverlay");
+  const closeGlossaryBtn = $("closeGlossary");
+  const endOverlay = $("endOverlay");
+  const endRank = $("endRank");
+  const endScore = $("endScore");
+  const endFirst = $("endFirst");
+  const endStreak = $("endStreak");
+  const endNote = $("endNote");
+  const playAgain = $("playAgain");
+  const exploreBtn = $("exploreBtn");
+  const endGlossaryBtn = $("endGlossaryBtn");
+  const missionPanel = $("missionPanel");
+  const explorePanel = $("explorePanel");
+  const missionEyebrow = $("missionEyebrow");
+  const missionType = $("missionType");
+  const missionQuestion = $("missionQuestion");
+  const missionHint = $("missionHint");
+  const choices = $("choices");
+  const feedback = $("feedback");
+  const scorePop = $("scorePop");
+  const nextBtn = $("nextBtn");
+  const progressFill = $("progressFill");
+  const exploreTitle = $("exploreTitle");
+  const exploreDesc = $("exploreDesc");
+  const exploreValue = $("exploreValue");
+  const explorePlayAgain = $("explorePlayAgain");
+
+  function loadBest() {
+    try {
+      return parseInt(window.localStorage.getItem("paystub-decoder-best"), 10) || 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function saveBest(value) {
+    try {
+      window.localStorage.setItem("paystub-decoder-best", String(value));
+    } catch (error) {
+      /* Storage can be blocked; the game still works without it. */
+    }
+  }
+
+  const state = {
+    started: false,
+    index: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    firstTry: 0,
+    attempts: 0,
+    answered: false,
+    explore: false,
+    best: loadBest()
+  };
+
+  let glossaryReturnFocus = null;
+
+  function updateHud(flashScore) {
+    scoreEl.textContent = String(state.score);
+    streakEl.textContent = String(state.streak);
+    missionCountEl.textContent = Math.min(state.index + 1, MISSIONS.length) + "/" + MISSIONS.length;
+    if (flashScore) {
+      scoreEl.classList.remove("flash");
+      void scoreEl.offsetWidth;
+      scoreEl.classList.add("flash");
+      window.setTimeout(function () {
+        scoreEl.classList.remove("flash");
+      }, 380);
+    }
+  }
+
+  function setProgress() {
+    const percent = Math.min(100, (state.index / MISSIONS.length) * 100);
+    progressFill.style.width = percent + "%";
+  }
+
+  function clearMarks() {
+    stub.querySelectorAll(".is-answer, .is-hint, .is-wrong").forEach(function (el) {
+      el.classList.remove("is-answer", "is-hint", "is-wrong");
+    });
+  }
+
+  function markField(field, className) {
+    const el = stub.querySelector('[data-field="' + field + '"]');
+    if (el) el.classList.add(className);
+  }
+
+  function revealHint(field) {
+    const el = stub.querySelector('[data-field="' + field + '"]');
+    if (!el) return;
+    el.classList.add("is-hint");
+    window.setTimeout(function () {
+      el.scrollIntoView({ block: "center", behavior: "auto" });
+    }, 80);
+  }
+
+  function showFeedback(good, html) {
+    feedback.className = good ? "feedback" : "feedback bad";
+    feedback.innerHTML = html;
+    feedback.hidden = false;
+  }
+
+  function award(mission) {
+    const points = state.attempts === 1 ? 100 : state.attempts === 2 ? 60 : 30;
+    state.score += points;
+    if (state.attempts === 1) {
+      state.streak += 1;
+      state.firstTry += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    } else {
+      state.streak = 0;
+    }
+    state.answered = true;
+    clearMarks();
+    const target = mission.field || mission.highlight;
+    if (target) markField(target, "is-answer");
+    updateHud(true);
+    scorePop.textContent = "+" + points;
+    scorePop.classList.add("show");
+    showFeedback(true, "<b>Correct.</b> " + mission.explain + ' <span class="points">+' + points + "</span>");
+    nextBtn.hidden = false;
+    feedback.focus({ preventScroll: true });
+  }
+
+  function renderMission() {
+    state.explore = false;
+    state.attempts = 0;
+    state.answered = false;
+    stub.classList.remove("exploring");
+    missionPanel.hidden = false;
+    explorePanel.hidden = true;
+    clearMarks();
+
+    const mission = MISSIONS[state.index];
+    missionEyebrow.textContent = "Mission " + String(state.index + 1).padStart(2, "0") + " of " + MISSIONS.length;
+    missionType.textContent = mission.type === "tap" ? "Find it" : "Read it";
+    missionQuestion.innerHTML = mission.prompt;
+    missionHint.innerHTML = "<b>Hint:</b> " + mission.hint;
+    feedback.hidden = true;
+    feedback.className = "feedback";
+    feedback.innerHTML = "";
+    scorePop.classList.remove("show");
+    scorePop.textContent = "";
+    nextBtn.hidden = true;
+    nextBtn.textContent = state.index === MISSIONS.length - 1 ? "See results" : "Next mission";
+    choices.innerHTML = "";
+
+    if (mission.type === "choice") {
+      choices.hidden = false;
+      mission.options.forEach(function (option, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice";
+        button.dataset.choice = String(index);
+
+        const key = document.createElement("span");
+        key.className = "key";
+        key.setAttribute("aria-hidden", "true");
+        key.textContent = "ABC"[index];
+
+        const text = document.createElement("span");
+        text.className = "choice-text";
+        text.textContent = option;
+
+        button.appendChild(key);
+        button.appendChild(text);
+        button.addEventListener("click", function () {
+          chooseAnswer(index, button);
+        });
+        choices.appendChild(button);
+      });
+    } else {
+      choices.hidden = true;
+    }
+
+    updateHud(false);
+    setProgress();
+    if (state.started) missionQuestion.focus({ preventScroll: true });
+  }
+
+  function chooseAnswer(index, button) {
+    if (!state.started || state.answered || state.explore) return;
+    const mission = MISSIONS[state.index];
+    state.attempts += 1;
+
+    if (index === mission.answer) {
+      button.classList.add("correct");
+      choices.querySelectorAll(".choice").forEach(function (choice) {
+        choice.disabled = true;
+      });
+      award(mission);
+      return;
+    }
+
+    button.classList.add("wrong");
+    button.disabled = true;
+    state.streak = 0;
+    updateHud(false);
+    if (state.attempts >= 2) revealHint(mission.highlight);
+    showFeedback(false, "<b>Not quite.</b> That option does not match the stub. Try again." + (state.attempts >= 2 ? " The correct field is highlighted." : ""));
+  }
+
+  function handleField(field, el) {
+    if (state.explore) {
+      showExplore(field, el);
+      return;
+    }
+    if (!state.started || state.answered) return;
+
+    const mission = MISSIONS[state.index];
+    if (mission.type === "choice") {
+      showFeedback(false, "<b>Use the answer choices.</b> This mission asks you to read a value, so pick one of the options in this panel.");
+      return;
+    }
+
+    state.attempts += 1;
+    if (field === mission.field) {
+      award(mission);
+      return;
+    }
+
+    el.classList.add("is-wrong");
+    window.setTimeout(function () {
+      el.classList.remove("is-wrong");
+    }, 450);
+    state.streak = 0;
+    updateHud(false);
+    if (state.attempts >= 2) revealHint(mission.field);
+    showFeedback(false, "<b>Not quite.</b> That is not the field this mission asks for. Try again." + (state.attempts >= 2 ? " The correct field is highlighted." : ""));
+  }
+
+  function nextMission() {
+    if (!state.answered) return;
+    state.index += 1;
+    if (state.index >= MISSIONS.length) {
+      endGame();
+      return;
+    }
+    renderMission();
+  }
+
+  function endGame() {
+    state.started = false;
+    state.answered = false;
+    updateHud(false);
+    setProgress();
+
+    let rank = "Keep practicing";
+    if (state.score >= 1100) rank = "Payroll pro";
+    else if (state.score >= 900) rank = "Stub scholar";
+    else if (state.score >= 700) rank = "Deduction detective";
+    else if (state.score >= 500) rank = "Getting the picture";
+
+    endRank.textContent = rank;
+    endScore.textContent = String(state.score);
+    endFirst.textContent = state.firstTry + " / " + MISSIONS.length;
+    endStreak.textContent = String(state.bestStreak);
+    endNote.textContent = state.firstTry >= 10
+      ? "You can spot gross pay, net pay, taxes, and YTD without a hint. That is real paycheck literacy."
+      : "Remember: gross is what you earn, net is what you spend, and YTD is the running total for the year.";
+
+    if (state.score > state.best) {
+      state.best = state.score;
+      saveBest(state.best);
+    }
+    startBest.textContent = "Best score: " + state.best;
+    endOverlay.hidden = false;
+    playAgain.focus();
+  }
+
+  function resetGame() {
+    state.index = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.firstTry = 0;
+    state.attempts = 0;
+    state.answered = false;
+    state.started = true;
+    state.explore = false;
+    startOverlay.hidden = true;
+    endOverlay.hidden = true;
+    glossaryOverlay.hidden = true;
+    startBest.textContent = "Best score: " + state.best;
+    renderMission();
+  }
+
+  function startExplore() {
+    state.explore = true;
+    state.started = false;
+    state.answered = false;
+    startOverlay.hidden = true;
+    endOverlay.hidden = true;
+    glossaryOverlay.hidden = true;
+    missionPanel.hidden = true;
+    explorePanel.hidden = false;
+    stub.classList.add("exploring");
+    clearMarks();
+    exploreTitle.textContent = "Tap any line on the stub";
+    exploreDesc.textContent = "Every line has a job. Tap a field to see what it means and why it matters.";
+    exploreValue.hidden = true;
+    missionCountEl.textContent = MISSIONS.length + "/" + MISSIONS.length;
+    progressFill.style.width = "100%";
+    exploreTitle.focus({ preventScroll: true });
+  }
+
+  function showExplore(field, el) {
+    const info = FIELD_INFO[field];
+    if (!info) return;
+    exploreTitle.textContent = info.label;
+    exploreDesc.textContent = info.desc;
+    const valueNode = el.querySelector("b");
+    const value = valueNode ? valueNode.textContent : el.textContent.trim();
+    exploreValue.textContent = "On this stub: " + value;
+    exploreValue.hidden = false;
+  }
+
+  function openGlossary() {
+    glossaryReturnFocus = document.activeElement;
+    glossaryOverlay.hidden = false;
+    closeGlossaryBtn.focus();
+  }
+
+  function closeGlossary() {
+    glossaryOverlay.hidden = true;
+    if (glossaryReturnFocus && typeof glossaryReturnFocus.focus === "function") {
+      glossaryReturnFocus.focus();
+    }
+  }
+
+  startBtn.addEventListener("click", resetGame);
+  playAgain.addEventListener("click", resetGame);
+  explorePlayAgain.addEventListener("click", resetGame);
+  exploreBtn.addEventListener("click", startExplore);
+  startGlossaryBtn.addEventListener("click", openGlossary);
+  glossaryBtn.addEventListener("click", openGlossary);
+  endGlossaryBtn.addEventListener("click", openGlossary);
+  closeGlossaryBtn.addEventListener("click", closeGlossary);
+  nextBtn.addEventListener("click", nextMission);
+
+  glossaryOverlay.addEventListener("click", function (event) {
+    if (event.target === glossaryOverlay) closeGlossary();
+  });
+
+  stub.addEventListener("click", function (event) {
+    const fieldEl = event.target.closest("[data-field]");
+    if (!fieldEl || !stub.contains(fieldEl)) return;
+    handleField(fieldEl.dataset.field, fieldEl);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!glossaryOverlay.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeGlossary();
+      }
+      return;
+    }
+
+    if (startOverlay.hidden && endOverlay.hidden && state.started && !state.answered && !state.explore) {
+      const mission = MISSIONS[state.index];
+      if (mission.type === "choice" && /^[1-3]$/.test(event.key)) {
+        const button = choices.querySelectorAll(".choice")[Number(event.key) - 1];
+        if (button && !button.disabled) {
+          event.preventDefault();
+          button.click();
+        }
+      }
+    }
+
+    if (event.key === "Enter" && state.answered && !nextBtn.hidden && document.activeElement === feedback) {
+      event.preventDefault();
+      nextBtn.click();
+    }
+  });
+
+  startBest.textContent = "Best score: " + state.best;
+  renderMission();
+  startBtn.focus();
+}());
+</script>
+</body>
+</html>
